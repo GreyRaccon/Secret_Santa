@@ -1,0 +1,25 @@
+# Скопируйте в Caddyfile и замените домен. Caddy сам получит HTTPS-сертификат Let's Encrypt.
+#
+# Вариант 1 (Caddy в docker compose, профиль caddy): reverse_proxy app:3000
+# Вариант 2 (Caddy установлен прямо на сервере):     reverse_proxy 127.0.0.1:3000
+
+santa.example.ru {
+	encode zstd gzip
+
+	# лимит размера запроса (аватарка до 2 МБ + запас)
+	request_body {
+		max_size 4MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	reverse_proxy app:3000
+}
+
+# Редирект с www
+www.santa.example.ru {
+	redir https://santa.example.ru{uri} permanent
+}

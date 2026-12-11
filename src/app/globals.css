@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/*
+ * Дизайн-токены вынесены в переменные — при будущем редизайне (векторный стиль, енот)
+ * достаточно поменять их здесь. Шрифты — только системные (никаких Google Fonts).
+ */
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-brand: #c62f3a;
+  --color-brand-dark: #a3222c;
+  --color-accent: #2f8f5b;
+  --color-ink: #1f2328;
+  --color-muted: #6b7280;
+  --color-line: #e5e7eb;
+  --color-paper: #ffffff;
+  --color-bg: #f7f7f8;
+}
+
+html { color-scheme: light; }
+body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); }
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-paper p-5 shadow-sm; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 bg-brand text-white hover:bg-brand-dark; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 border border-line bg-paper text-ink hover:bg-bg; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 text-muted hover:bg-bg hover:text-ink; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 border border-red-200 bg-paper text-red-700 hover:bg-red-50; }
+  .input { @apply w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
+  .label { @apply mb-1 block text-sm font-medium; }
+  .hint { @apply text-xs text-muted; }
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .link { @apply text-brand underline-offset-2 hover:underline; }
+  .h1 { @apply text-2xl font-bold sm:text-3xl; }
+  .h2 { @apply text-lg font-semibold; }
+}

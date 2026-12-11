@@ -1,0 +1,152 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  displayName       String?   @db.VarChar(60)
+  bio               String?   @db.VarChar(1000)
+  avatarFile        String?   @db.VarChar(120)
+  avatarGenerations Int       @default(0)
+  consentAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  sessions         Session[]
+  memberships      RoomMember[]
+  adminRooms       Room[]       @relation("RoomAdmin")
+  givingAssigns    Assignment[] @relation("Giver")
+  receivingAssigns Assignment[] @relation("Receiver")
+  reportsMade      Report[]     @relation("Reporter")
+  reportsAgainst   Report[]     @relation("ReportedUser")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model OtpCode {
+  id        String    @id @default(cuid())
+  email     String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  ip        String?   @db.VarChar(64)
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+}
+
+enum RoomStatus {
+  OPEN
+  DRAWN
+}
+
+model Room {
+  id           String     @id @default(cuid())
+  name         String     @db.VarChar(80)
+  budget       String?    @db.VarChar(60)
+  exchangeDate DateTime?
+  inviteCode   String     @unique
+  status       RoomStatus @default(OPEN)
+  adminId      String
+  drawnAt      DateTime?
+  createdAt    DateTime   @default(now())
+
+  admin       User         @relation("RoomAdmin", fields: [adminId], references: [id], onDelete: Cascade)
+  members     RoomMember[]
+  assignments Assignment[]
+  reports     Report[]
+
+  @@index([adminId])
+}
+
+model RoomMember {
+  id          String   @id @default(cuid())
+  roomId      String
+  userId      String
+  wishlistUrl String?  @db.VarChar(2048)
+  isReady     Boolean  @default(false)
+  joinedAt    DateTime @default(now())
+
+  room  Room           @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items WishlistItem[]
+
+  @@unique([roomId, userId])
+  @@index([userId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  memberId  String
+  title     String   @db.VarChar(300)
+  url       String?  @db.VarChar(2048)
+  imageUrl  String?  @db.VarChar(2048)
+  price     String?  @db.VarChar(60)
+  note      String?  @db.VarChar(500)
+  source    String   @default("manual") @db.VarChar(10)
+  createdAt DateTime @default(now())
+
+  member RoomMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+}
+
+model Assignment {
+  id         String @id @default(cuid())
+  roomId     String
+  giverId    String
+  receiverId String
+
+  room     Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  giver    User @relation("Giver", fields: [giverId], references: [id], onDelete: Cascade)
+  receiver User @relation("Receiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, giverId])
+  @@unique([roomId, receiverId])
+}
+
+model UrlPreviewCache {
+  id        String   @id @default(cuid())
+  url       String   @unique @db.VarChar(2048)
+  data      Json
+  fetchedAt DateTime @default(now())
+}
+
+enum ReportStatus {
+  NEW
+  RESOLVED
+}
+
+model Report {
+  id             String       @id @default(cuid())
+  reporterId     String
+  reportedUserId String?
+  roomId         String?
+  reason         String       @db.VarChar(1000)
+  status         ReportStatus @default(NEW)
+  createdAt      DateTime     @default(now())
+
+  reporter     User  @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User? @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: SetNull)
+  room         Room? @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+}
